@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Cadastro de Barcos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme:light dark;
+    --bg:#f4f1ea;
+    --surface:#fffdf8;
+    --surface-alt:#ece7db;
+    --text:#16222e;
+    --dim:#5d6f7f;
+    --border:#d8d2c4;
+    --accent:#e86a2a;
+    --on-accent:#ffffff;
+    --navy:#0e2a47;
+    --on-navy:#f4f1ea;
+    --teal:#2e8b74;
+    --danger:#dc2626;
+    --radius:14px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0b1622;
+      --surface:#13222f;
+      --surface-alt:#1a2c3d;
+      --text:#eef2f4;
+      --dim:#93a5b3;
+      --border:#26394c;
+      --accent:#f07f3c;
+      --on-accent:#1c1005;
+      --navy:#12314f;
+      --on-navy:#eef2f4;
+      --teal:#3fae90;
+      --danger:#f87171;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit;cursor:pointer;min-height:2rem}
+  button:disabled{cursor:default}
+  input,textarea{font:inherit}
+  .display{font-family:"Archivo",system-ui,sans-serif}
+  main{max-width:42rem;margin:0 auto;padding:0 1rem 8rem}
+
+  /* Contador */
+  .contador{
+    margin-top:1rem;border-radius:var(--radius);background:var(--navy);
+    color:var(--on-navy);padding:1.25rem;
+  }
+  .contador .rotulo{margin:0;font-size:.875rem;font-weight:500;opacity:.8}
+  .contador .total{margin:0;font-size:3.75rem;font-weight:800;line-height:1;letter-spacing:-.025em}
+  .contador .sub{margin:.5rem 0 0;font-size:.875rem;opacity:.8}
+
+  /* Busca */
+  .busca{position:relative;margin-top:1rem}
+  .busca svg{
+    pointer-events:none;position:absolute;left:.875rem;top:50%;
+    width:1.25rem;height:1.25rem;transform:translateY(-50%);color:var(--dim);
+  }
+  .busca input{
+    width:100%;border-radius:var(--radius);border:1px solid var(--border);
+    background:var(--surface);color:var(--text);
+    padding:.75rem 1rem .75rem 2.75rem;font-size:1rem;outline:none;min-height:2rem;
+    -webkit-appearance:none;appearance:none;
+  }
+  .busca input::placeholder{color:var(--dim)}
+  .busca input:focus{border-color:var(--accent)}
+
+  .aviso{margin:.75rem 0 0;font-size:.875rem;color:var(--dim)}
+
+  /* Lista */
+  .lista{margin-top:1.25rem}
+  .carregando{margin:0;padding:2rem 0;text-align:center;color:var(--dim)}
+  .erro-lista{padding:2rem 0;text-align:center}
+  .erro-lista p{margin:0;color:var(--dim)}
+  .erro-lista button{
+    margin-top:.75rem;border:0;border-radius:999px;background:var(--navy);
+    color:var(--on-navy);padding:.625rem 1.25rem;font-weight:600;
+  }
+  .vazio{padding:2.5rem 0;text-align:center}
+  .vazio svg{width:8rem;height:5rem;color:var(--navy)}
+  @media (prefers-color-scheme:dark){.vazio svg{color:var(--on-navy)}}
+  .vazio h2{margin:1rem 0 0;font-size:1.125rem;font-weight:700}
+  .vazio p{margin:.25rem auto 0;max-width:20rem;font-size:.875rem;color:var(--dim)}
+  .sem-resultado{margin:0;padding:2.5rem 0;text-align:center;color:var(--dim)}
+  .encontrados{margin:0 0 .75rem;font-size:.875rem;color:var(--dim)}
+  ul.cartoes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.75rem}
+
+  .cartao{border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);padding:1rem}
+  .cartao .nome{margin:0;font-size:1.125rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+  .cartao .data{margin:.125rem 0 0;font-size:.875rem;color:var(--dim)}
+  .selo-linha{margin:.5rem 0 0}
+  .selo{
+    display:inline-block;border-radius:.375rem;background:var(--surface-alt);
+    padding:.25rem .5rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.75rem;font-weight:600;letter-spacing:.025em;overflow-wrap:anywhere;
+  }
+  .cor-linha{margin:.625rem 0 0;display:flex;align-items:center;gap:.5rem;font-size:.875rem}
+  .bolinha{
+    display:inline-block;width:.875rem;height:.875rem;flex-shrink:0;
+    border-radius:999px;border:1px solid rgba(0,0,0,.2);
+  }
+  .cor-linha .cor-nome{font-weight:600}
+  .cor-linha .variacao{color:var(--dim)}
+  ul.chips{list-style:none;margin:.75rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.375rem}
+  ul.chips li{
+    display:flex;align-items:center;gap:.375rem;border-radius:999px;
+    background:var(--navy);color:var(--on-navy);
+    padding:.25rem .625rem;font-size:.75rem;font-weight:600;
+  }
+  ul.chips .bolinha{width:.625rem;height:.625rem;border-color:rgba(255,255,255,.4)}
+  ul.chips .chip-cor{font-weight:500;opacity:.9}
+  .obs{margin:.625rem 0 0;font-size:.875rem;color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere}
+  .cartao-acoes{margin-top:.75rem;display:flex;gap:.5rem;border-top:1px solid var(--border);padding-top:.75rem}
+  .cartao-acoes button{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:.375rem;
+    border-radius:999px;border:1px solid var(--border);background:transparent;
+    color:var(--text);padding:.5rem 0;font-size:.875rem;font-weight:600;min-height:2.75rem;
+  }
+  .cartao-acoes button.apagar{color:var(--danger)}
+  .cartao-acoes svg{width:1rem;height:1rem}
+
+  /* Botão flutuante */
+  .flutuante{
+    pointer-events:none;position:fixed;left:0;right:0;bottom:0;z-index:20;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .flutuante .dentro{
+    max-width:42rem;margin:0 auto;display:flex;justify-content:flex-end;
+    padding:0 1rem 1rem;
+  }
+  .flutuante button{
+    pointer-events:auto;display:flex;align-items:center;gap:.5rem;border:0;
+    border-radius:999px;background:var(--accent);color:var(--on-accent);
+    padding:1rem 1.5rem;font-size:1rem;font-weight:700;
+    box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);
+  }
+  .flutuante svg{width:1.25rem;height:1.25rem}
+
+  /* Modais */
+  .fundo{
+    position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;
+    justify-content:center;background:rgba(0,0,0,.5);
+  }
+  .fundo[hidden]{display:none}
+  @media (min-width:640px){.fundo{align-items:center}}
+  .folha{
+    width:100%;max-width:28rem;background:var(--surface);color:var(--text);
+    border-radius:1.5rem 1.5rem 0 0;padding:1.25rem;
+    padding-bottom:calc(1.25rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  @media (min-width:640px){.folha{border-radius:1.5rem}}
+  form.folha{max-height:92dvh;overflow-y:auto}
+  .folha-cabecalho{margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between}
+  .folha-cabecalho h2{margin:0;font-size:1.25rem;font-weight:800}
+  .fechar{
+    display:flex;width:2.5rem;height:2.5rem;align-items:center;justify-content:center;
+    border:0;border-radius:999px;background:var(--surface-alt);color:var(--text);
+    font-size:1.125rem;line-height:1;
+  }
+  .campos{display:flex;flex-direction:column;gap:1rem}
+  .campo label,.legenda{display:block;margin-bottom:.375rem;font-size:.875rem;font-weight:600}
+  .campo input,.campo textarea{
+    width:100%;border-radius:var(--radius);border:1px solid var(--border);
+    background:var(--bg);color:var(--text);padding:.75rem .875rem;
+    font-size:1rem;outline:none;min-height:2rem;
+  }
+  .campo textarea{resize:vertical}
+  .campo input:focus,.campo textarea:focus{border-color:var(--accent)}
+  .dica{margin:.25rem 0 0;font-size:.75rem;color:var(--dim)}
+  .erro-campo{margin:.25rem 0 0;font-size:.875rem;color:var(--danger)}
+  .duas-colunas{display:grid;grid-template-columns:1fr;gap:1rem}
+  @media (min-width:420px){.duas-colunas{grid-template-columns:1fr 1fr}}
+  fieldset{border:0;margin:0;padding:0}
+  .partes{display:flex;flex-direction:column;gap:.5rem}
+  .parte{border-radius:var(--radius);border:1px solid var(--border);padding:.75rem .875rem}
+  .parte.marcada{border-color:var(--navy);background:var(--surface-alt)}
+  .parte > label{display:flex;align-items:center;gap:.75rem;cursor:pointer;min-height:2.75rem}
+  .parte input[type="checkbox"]{
+    width:1.5rem;height:1.5rem;flex-shrink:0;margin:0;accent-color:#0e2a47;
+  }
+  .parte .parte-nome{display:block;font-weight:600;line-height:1.25}
+  .parte .parte-dica{display:block;font-size:.75rem;color:var(--dim)}
+  .parte-cor{margin-top:.75rem}
+  .parte-cor[hidden]{display:none}
+  .parte-cor label{display:block;margin-bottom:.375rem;font-size:.875rem;font-weight:600}
+  .parte-cor .linha{display:flex;align-items:center;gap:.5rem}
+  .parte-cor input{
+    width:100%;border-radius:var(--radius);border:1px solid var(--border);
+    background:var(--surface);color:var(--text);padding:.625rem .875rem;
+    font-size:1rem;outline:none;min-height:2rem;
+  }
+  .parte-cor input:focus{border-color:var(--accent)}
+  .erro-salvar{margin:0;font-size:.875rem;font-weight:500;color:var(--danger)}
+  .folha-acoes{display:flex;gap:.75rem;padding-top:.25rem}
+  .folha-acoes button{
+    flex:1;border-radius:999px;padding:.875rem 0;font-weight:600;min-height:3rem;
+  }
+  .botao-cancelar{border:1px solid var(--border);background:transparent;color:var(--text)}
+  .botao-salvar{border:0;background:var(--accent);color:var(--on-accent);font-weight:700}
+  .botao-salvar:disabled{opacity:.6}
+  .apagar-titulo{margin:0;font-size:1.125rem;font-weight:700}
+  .apagar-texto{margin:.25rem 0 0;font-size:.875rem;color:var(--dim)}
+  .apagar-acoes{margin-top:1.25rem;display:flex;gap:.75rem}
+  .apagar-acoes button{flex:1;border-radius:999px;padding:.75rem 0;font-weight:600;min-height:3rem}
+  .botao-apagar{border:0;background:#dc2626;color:#fff}
+  .botao-apagar:disabled{opacity:.6}
+</style>
+</head>
+<body>
+<main>
+  <!-- Contador -->
+  <section class="contador" aria-label="Total de barcos pintados">
+    <p class="rotulo">Barcos pintados</p>
+    <p class="total display" id="total">…</p>
+    <p class="sub" id="contador-sub">Seu registro de pinturas, sempre à mão</p>
+  </section>
+
+  <!-- Busca -->
+  <div class="busca">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="m20 20-3.5-3.5"></path>
+    </svg>
+    <input id="busca" type="search" aria-label="Buscar por número do chassi ou nome do barco"
+           placeholder="Buscar pelo nº do chassi ou nome…" autocomplete="off">
+  </div>
+
+  <p class="aviso" id="aviso" role="status" hidden></p>
+
+  <!-- Lista -->
+  <section class="lista" aria-label="Barcos cadastrados" id="lista"></section>
+</main>
+
+<!-- Botão novo barco -->
+<div class="flutuante">
+  <div class="dentro">
+    <button type="button" class="display" id="novo-barco">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <path d="M12 5v14M5 12h14"></path>
+      </svg>
+      Novo barco
+    </button>
+  </div>
+</div>
+
+<!-- Formulário -->
+<div class="fundo" id="fundo-form" hidden>
+  <form class="folha" id="form" role="dialog" aria-modal="true" aria-label="Cadastrar barco" novalidate>
+    <div class="folha-cabecalho">
+      <h2 class="display" id="form-titulo">Cadastrar barco</h2>
+      <button type="button" class="fechar" id="form-fechar" aria-label="Fechar">✕</button>
+    </div>
+
+    <div class="campos">
+      <div class="campo">
+        <label for="nome">Nome do barco *</label>
+        <input id="nome" placeholder="Ex.: Estrela do Mar" autocomplete="off">
+        <p class="erro-campo" id="erro-nome" hidden>Informe o nome do barco.</p>
+      </div>
+
+      <div class="campo">
+        <label for="chassi">Número do chassi</label>
+        <input id="chassi" placeholder="Ex.: 9BWZZZ377VT004251" autocapitalize="characters" autocomplete="off">
+        <p class="dica">É por esse número que você encontra o barco na busca.</p>
+      </div>
+
+      <div class="campo">
+        <label for="data_pintura">Data da pintura *</label>
+        <input id="data_pintura" type="date" aria-label="Data da pintura">
+        <p class="erro-campo" id="erro-data" hidden>Informe a data da pintura.</p>
+      </div>
+
+      <div class="duas-colunas">
+        <div class="campo">
+          <label for="cor">Cor</label>
+          <input id="cor" placeholder="Ex.: Azul" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label for="variacao_cor">Variação da cor</label>
+          <input id="variacao_cor" placeholder="Ex.: metálico, mais claro…" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="codigo_tinta">Código da tinta</label>
+        <input id="codigo_tinta" placeholder="Ex.: AZ-2045" autocapitalize="characters" autocomplete="off">
+        <p class="dica">O código que vem na lata ou na fórmula da tinta.</p>
+      </div>
+
+      <fieldset>
+        <legend class="legenda">Partes pintadas</legend>
+        <div class="partes" id="partes"></div>
+      </fieldset>
+
+      <div class="campo">
+        <label for="observacoes">Observações</label>
+        <textarea id="observacoes" placeholder="Algum detalhe da pintura…" rows="2"></textarea>
+      </div>
+
+      <p class="erro-salvar" id="erro-salvar" role="alert" hidden></p>
+
+      <div class="folha-acoes">
+        <button type="button" class="botao-cancelar" id="form-cancelar">Cancelar</button>
+        <button type="submit" class="botao-salvar display" id="form-salvar">Cadastrar</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Confirmar exclusão -->
+<div class="fundo" id="fundo-apagar" hidden>
+  <div class="folha" role="dialog" aria-modal="true" aria-label="Confirmar exclusão">
+    <p class="apagar-titulo display">Apagar este cadastro?</p>
+    <p class="apagar-texto" id="apagar-texto"></p>
+    <div class="apagar-acoes">
+      <button type="button" class="botao-cancelar" id="apagar-cancelar">Cancelar</button>
+      <button type="button" class="botao-apagar" id="apagar-confirmar">Apagar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Página ligada ao Supabase do Oliver. Somente a publishable key é usada aqui.
+const SUPABASE_URL = "https://mwntucqnyzmivcbzojdi.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_nvh9Uci6INkWGF8IR5-Dkw_Iom6GfMn";
+
+const PARTES = [
+  { campo: "castelo", rotulo: "Castelo", dica: "Estrutura elevada da proa/popa", corRotulo: "Cor do castelo" },
+  { campo: "lateral", rotulo: "Lateral", dica: "Costado do barco", corRotulo: "Cor da lateral" },
+  { campo: "margem_agua", rotulo: "Linha d'água", dica: "Faixa na margem da água", corRotulo: "Cor da linha d'água" },
+  { campo: "parte_interna", rotulo: "Parte interna", dica: "Interior do barco", corRotulo: "Cor da parte interna" }
+];
+
+let barcos = [];
+let carregado = false;
+let erroAoCarregar = false;
+let buscaAplicada = "";
+let buscaTimer = null;
+let editando = null;      // barco em edição, ou null para cadastro novo
+let barcoParaApagar = null;
+const $ = id => document.getElementById(id);
+
+async function api(caminho, opcoes) {
+  opcoes = opcoes || {};
+  const resposta = await fetch(SUPABASE_URL + "/rest/v1/" + caminho, {
+    method: opcoes.method || "GET",
+    body: opcoes.body,
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: "Bearer " + SUPABASE_ANON_KEY,
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    }
+  });
+  if (!resposta.ok) throw new Error(await resposta.text());
+  return resposta.status === 204 ? null : resposta.json();
+}
+
+function escapar(valor) {
+  return String(valor == null ? "" : valor).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function hojeISO() {
+  const agora = new Date();
+  const ano = agora.getFullYear();
+  const mes = String(agora.getMonth() + 1).padStart(2, "0");
+  const dia = String(agora.getDate()).padStart(2, "0");
+  return ano + "-" + mes + "-" + dia;
+}
+
+function formatarData(iso) {
+  if (!iso) return "";
+  const data = new Date(String(iso).slice(0, 10) + "T12:00:00");
+  if (isNaN(data.getTime())) return iso;
+  return data.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+// Bolinha de cor aproximada para nomes de cores comuns em português.
+function corBolinha(cor) {
+  const c = String(cor || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const tabela = [
+    ["branco", "#f5f5f2"], ["preto", "#1c1c1e"], ["azul", "#2563eb"],
+    ["vermelho", "#dc2626"], ["verde", "#2e8b74"], ["amarelo", "#eab308"],
+    ["laranja", "#e86a2a"], ["cinza", "#8a94a0"], ["prata", "#c0c6cc"],
+    ["bege", "#d9c9a3"], ["marrom", "#7c4a2d"], ["rosa", "#ec7fa5"],
+    ["roxo", "#7c3aed"], ["vinho", "#7f1d2d"], ["dourado", "#c9a227"]
+  ];
+  for (const [nome, hex] of tabela) {
+    if (c.includes(nome)) return hex;
+  }
+  return "#b9c2cb";
+}
+
+function avisar(mensagem) {
+  const aviso = $("aviso");
+  aviso.textContent = mensagem || "";
+  aviso.hidden = !mensagem;
+}
+
+const ILUSTRACAO_BARCO = `
+  <svg aria-hidden="true" viewBox="0 0 120 72" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 44h92l-10 14H26L14 44Z" fill="currentColor" stroke="none" opacity="0.9"></path>
+    <path d="M60 44V14"></path>
+    <path d="M60 18l20 18H60" fill="currentColor" stroke="none" opacity="0.35"></path>
+    <path d="M8 66c6-3 12-3 18 0s12 3 18 0 12-3 18 0 12 3 18 0 12-3 18 0" stroke="var(--teal)"></path>
+  </svg>`;
+
+function cartaoHTML(b) {
+  const partes = PARTES.filter(p => b[p.campo]);
+  const data = formatarData(b.data_pintura);
+  return `
+  <li class="cartao">
+    <p class="nome display">${escapar(b.nome)}</p>
+    ${data ? `<p class="data">${escapar(data)}</p>` : ""}
+    ${b.chassi ? `<p class="selo-linha"><span class="selo">Chassi ${escapar(b.chassi)}</span></p>` : ""}
+    ${(b.cor || b.variacao_cor) ? `
+    <p class="cor-linha">
+      <span class="bolinha" aria-hidden="true" style="background-color:${corBolinha(b.cor)}"></span>
+      <span><span class="cor-nome">${escapar(b.cor || "Cor não informada")}</span>${b.variacao_cor ? `<span class="variacao"> · ${escapar(b.variacao_cor)}</span>` : ""}</span>
+    </p>` : ""}
+    ${b.codigo_tinta ? `<p class="selo-linha"><span class="selo">Cód. da tinta ${escapar(b.codigo_tinta)}</span></p>` : ""}
+    ${partes.length ? `
+    <ul class="chips" aria-label="Partes pintadas">
+      ${partes.map(p => `
+      <li>${escapar(p.rotulo)}${b[p.campo + "_cor"] ? `
+        <span class="bolinha" aria-hidden="true" style="background-color:${corBolinha(b[p.campo + "_cor"])}"></span>
+        <span class="chip-cor">${escapar(b[p.campo + "_cor"])}</span>` : ""}
+      </li>`).join("")}
+    </ul>` : ""}
+    ${b.observacoes ? `<p class="obs">${escapar(b.observacoes)}</p>` : ""}
+    <div class="cartao-acoes">
+      <button type="button" data-editar="${escapar(b.id)}" aria-label="Editar ${escapar(b.nome)}">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path>
+        </svg>
+        Editar
+      </button>
+      <button type="button" class="apagar" data-apagar="${escapar(b.id)}" aria-label="Apagar ${escapar(b.nome)}">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6"></path>
+        </svg>
+        Apagar
+      </button>
+    </div>
+  </li>`;
+}
+
+function mostrar() {
+  const total = carregado ? barcos.length : 0;
+  $("total").textContent = (!carregado && !erroAoCarregar) ? "…" : total;
+  $("contador-sub").textContent = total === 1
+    ? "1 barco no seu cadastro"
+    : "Seu registro de pinturas, sempre à mão";
+
+  const lista = $("lista");
+  if (!carregado && !erroAoCarregar) {
+    lista.innerHTML = `<p class="carregando">Carregando…</p>`;
+    return;
+  }
+  if (!carregado && erroAoCarregar) {
+    lista.innerHTML = `
+      <div class="erro-lista">
+        <p>Não foi possível carregar os barcos.</p>
+        <button type="button" id="tentar-de-novo">Tentar de novo</button>
+      </div>`;
+    $("tentar-de-novo").addEventListener("click", carregar);
+    return;
+  }
+
+  const termo = buscaAplicada.toLowerCase();
+  const visiveis = barcos.filter(b =>
+    !termo ||
+    String(b.chassi || "").toLowerCase().includes(termo) ||
+    String(b.nome || "").toLowerCase().includes(termo)
+  );
+  const buscando = buscaAplicada.length > 0;
+
+  if (!visiveis.length && !buscando) {
+    lista.innerHTML = `
+      <div class="vazio">
+        ${ILUSTRACAO_BARCO}
+        <h2 class="display">Nenhum barco cadastrado ainda</h2>
+        <p>Toque em “Novo barco” e registre a primeira pintura: nome, data, cor e as partes pintadas.</p>
+      </div>`;
+    return;
+  }
+  if (!visiveis.length && buscando) {
+    lista.innerHTML = `<p class="sem-resultado">Nenhum barco encontrado para “${escapar(buscaAplicada)}”. Confira o número do chassi e tente de novo.</p>`;
+    return;
+  }
+  lista.innerHTML = `
+    ${buscando ? `<p class="encontrados">${visiveis.length} ${visiveis.length === 1 ? "barco encontrado" : "barcos encontrados"}</p>` : ""}
+    <ul class="cartoes">${visiveis.map(cartaoHTML).join("")}</ul>`;
+}
+
+async function carregar() {
+  try {
+    barcos = await api("barcos?select=*&order=data_pintura.desc.nullslast,created_at.desc");
+    carregado = true;
+    erroAoCarregar = false;
+  } catch (erro) {
+    if (!carregado) erroAoCarregar = true;
+  }
+  mostrar();
+}
+
+/* ---------- Formulário ---------- */
+
+// Monta as partes pintadas: checkbox grande com dica e campo de cor
+// que só aparece quando a parte está marcada.
+$("partes").innerHTML = PARTES.map(p => `
+  <div class="parte" id="parte-${p.campo}">
+    <label>
+      <input type="checkbox" id="${p.campo}" aria-label="${escapar(p.rotulo)}">
+      <span>
+        <span class="parte-nome">${escapar(p.rotulo)}</span>
+        <span class="parte-dica">${escapar(p.dica)}</span>
+      </span>
+    </label>
+    <div class="parte-cor" id="parte-cor-${p.campo}" hidden>
+      <label for="${p.campo}_cor">${escapar(p.corRotulo)}</label>
+      <div class="linha">
+        <span class="bolinha" aria-hidden="true" id="bolinha-${p.campo}" style="background-color:#b9c2cb"></span>
+        <input id="${p.campo}_cor" placeholder="Ex.: Azul, Branco…" autocomplete="off">
+      </div>
+    </div>
+  </div>`).join("");
+
+PARTES.forEach(p => {
+  $(p.campo).addEventListener("change", evento => {
+    const marcada = evento.target.checked;
+    $("parte-" + p.campo).classList.toggle("marcada", marcada);
+    $("parte-cor-" + p.campo).hidden = !marcada;
+  });
+  $(p.campo + "_cor").addEventListener("input", evento => {
+    $("bolinha-" + p.campo).style.backgroundColor = corBolinha(evento.target.value);
+  });
+});
+
+// Chassi sempre em maiúsculas.
+$("chassi").addEventListener("input", evento => {
+  const posicao = evento.target.selectionStart;
+  evento.target.value = evento.target.value.toUpperCase();
+  try { evento.target.setSelectionRange(posicao, posicao); } catch (e) {}
+});
+
+$("nome").addEventListener("input", () => { $("erro-nome").hidden = true; });
+$("data_pintura").addEventListener("input", () => { $("erro-data").hidden = true; });
+
+function abrirFormulario(barco) {
+  editando = barco || null;
+  $("form-titulo").textContent = editando ? "Editar barco" : "Cadastrar barco";
+  $("form").setAttribute("aria-label", editando ? "Editar barco" : "Cadastrar barco");
+  $("form-salvar").textContent = editando ? "Salvar alterações" : "Cadastrar";
+  $("erro-nome").hidden = true;
+  $("erro-data").hidden = true;
+  $("erro-salvar").hidden = true;
+
+  $("nome").value = barco ? (barco.nome || "") : "";
+  $("chassi").value = barco ? (barco.chassi || "") : "";
+  $("data_pintura").value = barco ? String(barco.data_pintura || "").slice(0, 10) : hojeISO();
+  $("cor").value = barco ? (barco.cor || "") : "";
+  $("variacao_cor").value = barco ? (barco.variacao_cor || "") : "";
+  $("codigo_tinta").value = barco ? (barco.codigo_tinta || "") : "";
+  $("observacoes").value = barco ? (barco.observacoes || "") : "";
+  PARTES.forEach(p => {
+    const marcada = barco ? Boolean(barco[p.campo]) : false;
+    $(p.campo).checked = marcada;
+    $("parte-" + p.campo).classList.toggle("marcada", marcada);
+    $("parte-cor-" + p.campo).hidden = !marcada;
+    $(p.campo + "_cor").value = barco ? (barco[p.campo + "_cor"] || "") : "";
+    $("bolinha-" + p.campo).style.backgroundColor = corBolinha($(p.campo + "_cor").value);
+  });
+
+  $("fundo-form").hidden = false;
+  document.body.style.overflow = "hidden";
+  $("nome").focus();
+}
+
+function fecharFormulario() {
+  $("fundo-form").hidden = true;
+  document.body.style.overflow = "";
+  editando = null;
+}
+
+$("novo-barco").addEventListener("click", () => { avisar(""); abrirFormulario(null); });
+$("form-fechar").addEventListener("click", fecharFormulario);
+$("form-cancelar").addEventListener("click", fecharFormulario);
+
+function dadosDoFormulario() {
+  const texto = id => $(id).value.trim() || null;
+  const dados = {
+    nome: $("nome").value.trim(),
+    chassi: texto("chassi"),
+    data_pintura: $("data_pintura").value || null,
+    cor: texto("cor"),
+    variacao_cor: texto("variacao_cor"),
+    codigo_tinta: texto("codigo_tinta"),
+    observacoes: texto("observacoes")
+  };
+  PARTES.forEach(p => {
+    dados[p.campo] = $(p.campo).checked;
+    dados[p.campo + "_cor"] = texto(p.campo + "_cor");
+  });
+  return dados;
+}
+
+$("form").addEventListener("submit", async evento => {
+  evento.preventDefault();
+  let ok = true;
+  if (!$("nome").value.trim()) { $("erro-nome").hidden = false; ok = false; }
+  else $("erro-nome").hidden = true;
+  if (!$("data_pintura").value) { $("erro-data").hidden = false; ok = false; }
+  else $("erro-data").hidden = true;
+  if (!ok) return;
+
+  $("erro-salvar").hidden = true;
+  const botao = $("form-salvar");
+  const eraEdicao = Boolean(editando);
+  botao.disabled = true;
+  botao.textContent = "Salvando…";
+  try {
+    if (editando) {
+      await api("barcos?id=eq." + encodeURIComponent(editando.id), {
+        method: "PATCH",
+        body: JSON.stringify(dadosDoFormulario())
+      });
+    } else {
+      await api("barcos", {
+        method: "POST",
+        body: JSON.stringify(dadosDoFormulario())
+      });
+    }
+    fecharFormulario();
+    avisar(eraEdicao ? "Cadastro atualizado." : "Barco cadastrado!");
+    await carregar();
+  } catch (erro) {
+    $("erro-salvar").textContent = "Não foi possível salvar. Tente de novo.";
+    $("erro-salvar").hidden = false;
+  } finally {
+    botao.disabled = false;
+    botao.textContent = editando ? "Salvar alterações" : "Cadastrar";
+  }
+});
+
+/* ---------- Lista: editar / apagar ---------- */
+
+$("lista").addEventListener("click", evento => {
+  const botaoEditar = evento.target.closest("[data-editar]");
+  const botaoApagar = evento.target.closest("[data-apagar]");
+  if (botaoEditar) {
+    const barco = barcos.find(b => String(b.id) === botaoEditar.dataset.editar);
+    if (barco) { avisar(""); abrirFormulario(barco); }
+  }
+  if (botaoApagar) {
+    barcoParaApagar = barcos.find(b => String(b.id) === botaoApagar.dataset.apagar) || null;
+    if (!barcoParaApagar) return;
+    $("apagar-texto").textContent =
+      "O barco “" + (barcoParaApagar.nome || "") + "” será removido do seu registro. Essa ação não pode ser desfeita.";
+    $("fundo-apagar").hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+});
+
+function fecharApagar() {
+  $("fundo-apagar").hidden = true;
+  document.body.style.overflow = "";
+  barcoParaApagar = null;
+}
+
+$("apagar-cancelar").addEventListener("click", fecharApagar);
+$("apagar-confirmar").addEventListener("click", async () => {
+  if (!barcoParaApagar) return;
+  const botao = $("apagar-confirmar");
+  botao.disabled = true;
+  botao.textContent = "Apagando…";
+  try {
+    await api("barcos?id=eq." + encodeURIComponent(barcoParaApagar.id), { method: "DELETE" });
+    fecharApagar();
+    avisar("Cadastro apagado.");
+  } catch (erro) {
+    fecharApagar();
+    avisar("Não foi possível apagar. Tente de novo.");
+  } finally {
+    botao.disabled = false;
+    botao.textContent = "Apagar";
+    await carregar();
+  }
+});
+
+document.addEventListener("keydown", evento => {
+  if (evento.key !== "Escape") return;
+  if (!$("fundo-apagar").hidden) fecharApagar();
+  else if (!$("fundo-form").hidden) fecharFormulario();
+});
+
+/* ---------- Busca (com pequena espera, como no original) ---------- */
+
+$("busca").addEventListener("input", evento => {
+  clearTimeout(buscaTimer);
+  const valor = evento.target.value;
+  buscaTimer = setTimeout(() => {
+    buscaAplicada = valor.trim();
+    mostrar();
+  }, 300);
+});
+
+mostrar();
+carregar();
+</script>
+</body>
+</html>
